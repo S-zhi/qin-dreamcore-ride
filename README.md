@@ -2,7 +2,11 @@
 
 基于 **Three.js + GTAO 环境光闭塞 + `three-gpu-pathtracer` 全局路径追踪 + Web Audio API** 纯代码程序化构建的「中式梦核」三维场景：**秦始皇身着秦制十二章玄衣纁裳、头戴二十四旒冕冠，在咸阳宫丹墀龙屏前乘坐做旧喜羊羊投币儿童摇摇车前仰后合**。
 
-![Preview](./docs/preview.png)
+## 效果展示
+
+![咸阳宫大殿全景效果](./docs/hall-overview.jpg)
+
+![始皇乘喜羊羊摇摇车近景细节](./docs/preview.png)
 
 ## 核心特性
 
