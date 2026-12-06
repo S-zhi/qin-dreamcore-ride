@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>咸阳梦核 · 始皇乘喜羊羊摇摇车 | Three.js PBR & GPU Path Tracer</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #070a10;
+        color: #eae3d2;
+        font-family: 'Songti SC', 'STSong', 'Noto Serif SC', 'PingFang SC', 'Microsoft YaHei', serif;
+        user-select: none;
+      }
+
+      #canvas-container {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+      }
+
+      /* Outer HUD safe-zone padding: strictly keeps comfortable horizontal & vertical breathing room from screen edges */
+      .hud-shell {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        pointer-events: none;
+        padding: 20px 28px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .top-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .title- plaque {
+        pointer-events: auto;
+      }
+
+      .glass-card {
+        pointer-events: auto;
+        background: rgba(11, 14, 21, 0.74);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(214, 172, 84, 0.28);
+        border-radius: 10px;
+        padding: 12px 18px;
+        box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55);
+      }
+
+      .title-main {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: #f0d799;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .seal-stamp {
+        display: inline-block;
+        font-size: 11px;
+        padding: 2px 6px;
+        background: rgba(148, 28, 24, 0.85);
+        border: 1px solid rgba(235, 160, 140, 0.45);
+        color: #ffece6;
+        border-radius: 3px;
+        letter-spacing: 0.08em;
+      }
+
+      .title-sub {
+        margin-top: 4px;
+        font-size: 12px;
+        color: rgba(226, 218, 200, 0.72);
+        letter-spacing: 0.06em;
+        font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      }
+
+      .status-cluster {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+      }
+
+      .render-switch {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 8px;
+      }
+
+      .pill-btn {
+        appearance: none;
+        border: 1px solid rgba(214, 172, 84, 0.26);
+        background: rgba(24, 28, 38, 0.78);
+        color: #dcd4c2;
+        font-size: 12px;
+        font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        padding: 6px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        white-space: nowrap;
+      }
+
+      .pill-btn:hover {
+        border-color: rgba(232, 192, 104, 0.68);
+        color: #fff6df;
+        background: rgba(42, 46, 62, 0.88);
+      }
+
+      .pill-btn.active-pill {
+        background: linear-gradient(135deg, rgba(142, 32, 26, 0.92), rgba(92, 20, 18, 0.92));
+        border-color: rgba(238, 194, 98, 0.85);
+        color: #ffefc4;
+        box-shadow: 0 0 14px rgba(218, 92, 64, 0.35);
+      }
+
+      .coin-btn {
+        background: linear-gradient(135deg, #d89e2b, #9e6514);
+        border-color: #ffe08a;
+        color: #160e04;
+        font-weight: 700;
+      }
+
+      .coin-btn:hover {
+        background: linear-gradient(135deg, #ecc954, #ba7b1c);
+        color: #0e0800;
+      }
+
+      .perf-tag {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        color: #9ec8e6;
+        letter-spacing: 0.06em;
+        padding: 4px 10px;
+        background: rgba(9, 13, 20, 0.72);
+        border: 1px solid rgba(126, 186, 230, 0.25);
+        border-radius: 5px;
+      }
+
+      .pt-banner {
+        font-family: 'PingFang SC', sans-serif;
+        font-size: 12px;
+        color: #ffe39e;
+        background: rgba(98, 56, 14, 0.82);
+        border: 1px solid rgba(245, 198, 92, 0.6);
+        padding: 5px 12px;
+        border-radius: 6px;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .bottom-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .cam-strip,
+      .control-strip {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .ctrl-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        font-size: 12px;
+        color: #cfc7b4;
+      }
+
+      .ctrl-item input[type='range'] {
+        width: 78px;
+        accent-color: #dfb152;
+        cursor: pointer;
+      }
+
+      .ctrl-select {
+        background: rgba(20, 24, 34, 0.9);
+        color: #efe4ca;
+        border: 1px solid rgba(214, 172, 84, 0.35);
+        border-radius: 6px;
+        padding: 5px 8px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      /* Subtle floating prompt to unlock Web Audio on first click */
+      #dreamcore-toast {
+        position: fixed;
+        top: 84px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 15;
+        pointer-events: auto;
+        cursor: pointer;
+        background: rgba(16, 18, 27, 0.84);
+        border: 1px solid rgba(235, 192, 98, 0.55);
+        color: #f7e4b4;
+        padding: 8px 18px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-family: 'PingFang SC', sans-serif;
+        letter-spacing: 0.06em;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+        transition: opacity 0.35s ease;
+      }
+
+      .opacity-0 {
+        opacity: 0;
+      }
+
+      .pointer-events-none {
+        pointer-events: none !important;
+      }
+
+      /* Initial Sculpting Loader */
+      #loading-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: radial-gradient(circle at center, #131824 0%, #06080d 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        transition: opacity 0.5s ease;
+      }
+
+      .loader-title {
+        font-size: 24px;
+        letter-spacing: 0.24em;
+        color: #eed394;
+        margin-bottom: 12px;
+      }
+
+      .loader-sub {
+        font-family: 'PingFang SC', sans-serif;
+        font-size: 13px;
+        color: #9ba8ba;
+        letter-spacing: 0.06em;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loading-overlay">
+      <div class="loader-title">咸阳宫 · 千古一梦</div>
+      <div id="loading-status" class="loader-sub">正在初始化高精度三维几何与全局光照管线...</div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div id="dreamcore-toast">🪙 点击此处或「投币1元」唤醒咸阳宫混响摇摇车儿歌</div>
+
+    <div class="hud-shell">
+      <div class="top-bar">
+        <div class="glass-card">
+          <div class="title-main">
+            <span>咸阳梦核 · 始皇乘羊</span>
+            <span class="seal-stamp">中式梦核</span>
+          </div>
+          <div class="title-sub">
+            秦制玄衣纁裳二十四旒 · 做旧玻璃钢喜羊羊投币摇摇车 · 非线性连杆前仰后合
+          </div>
+        </div>
+
+        <div class="status-cluster">
+          <div class="glass-card render-switch">
+            <button id="btn-mode-realtime" class="pill-btn active-pill">实时电影级 PBR + GTAO</button>
+            <button id="btn-mode-pathtrace" class="pill-btn">GPU 全局路径追踪</button>
+            <span id="perf-readout" class="perf-tag">PBR + GTAO · 60 FPS</span>
+          </div>
+          <div id="pt-badge" class="pt-banner hidden">GPU 路径追踪采样中...</div>
+        </div>
+      </div>
+
+      <div class="bottom-bar">
+        <div class="glass-card cam-strip">
+          <button class="pill-btn active-pill" data-cam="0">全景·咸阳梦核</button>
+          <button class="pill-btn" data-cam="1">近景·始皇乘羊</button>
+          <button class="pill-btn" data-cam="2">特写·帝王冕颜</button>
+          <button class="pill-btn" data-cam="3">特写·做旧喜羊羊</button>
+          <button class="pill-btn" data-cam="4">仰视·丹墀龙屏</button>
+          <button id="btn-orbit" class="pill-btn">自动环绕</button>
+        </div>
+
+        <div class="glass-card control-strip">
+          <button id="btn-coin" class="pill-btn coin-btn">🪙 投币 1 元</button>
+          <button id="btn-audio" class="pill-btn">🔇 开启摇摇车儿歌</button>
+          <select id="select-track" class="ctrl-select" title="儿歌曲目">
+            <option value="0">曲目一：爸爸的妈妈叫奶奶</option>
+            <option value="1">曲目二：梦核羊村八音盒</option>
+          </select>
+
+          <label class="ctrl-item">
+            <span>摇摆速率</span>
+            <input id="slider-rock" type="range" min="0" max="1.8" step="0.05" value="1.0" />
+          </label>
+
+          <label class="ctrl-item">
+            <span>梦核浓度</span>
+            <input id="slider-dream" type="range" min="0" max="1.0" step="0.05" value="0.58" />
+          </label>
+
+          <label class="ctrl-item" style="cursor: pointer">
+            <input id="toggle-ao" type="checkbox" checked style="accent-color: #dfb152" />
+            <span>GTAO闭塞</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
